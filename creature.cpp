@@ -136,7 +136,7 @@ bool read_creatures(const char* path)
 		if (row["Stamina"].is_int()) v.stamina = row["Stamina"].get<int>();
 		if (row["Block speed"].is_int()) v.block_speed = row["Block speed"].get<int>();
 		if (row["Reload"].is_int()) v.reload = row["Reload"].get<int>();
-		if (row["Min level"].is_int()) v.min_level = row["Min level"].get<int>();
+		if (row["Min level"].is_int()) v.min_level = row["Min level"].get<int>(); // abyss level
 		if (row["Max level"].is_int()) v.max_level = row["Max level"].get<int>();
 		v.tags = row["Tags"].get<>(); // TBD decompose into a list
 		v.roles.assign(role_count, creature_role_t{});

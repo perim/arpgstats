@@ -1,6 +1,29 @@
 #include "creature.h"
 
+#include "util.h"
+
 #include <assert.h>
+#include <stdio.h>
+
+static int depth = 1; // current depth level, starting from 1
+static uint64_t seed_value = 0;
+static bool has_seed = false; // if false, generate a random seed with seed_random()
+
+static seed make_seed()
+{
+	return has_seed ? seed(seed_value) : seed_random();
+}
+
+void usage()
+{
+	printf("creature_test [options]\n");
+	printf("\n");
+	printf("Options:\n");
+	printf("    -h/--help                This help\n");
+	printf("    -d/--depth <level>       Current depth, filters which creatures spawn (default 1)\n");
+	printf("    -s/--seed <value>        Seed for tribe generation (random if not given)\n");
+	exit(-1);
+}
 
 static void test_read_roles()
 {
@@ -32,12 +55,8 @@ static void test_read_roles()
 }
 
 /// Damage is the filler role, specialist roles max one each, and a leader needs followers.
-static void test_tribe_role_assignment()
+static void test_tribe_role_assignment(const creature_context_t& ctx)
 {
-	struct creature_context_t ctx(seed_random());
-	const bool cache_ok = init_creature_cache(ctx);
-	assert(cache_ok);
-
 	for (int t = 0; t < get_creature_count(); t++)
 	{
 		for (int count = 1; count <= 32; count++)
@@ -77,16 +96,10 @@ static void test_tribe_role_assignment()
 			if (!get_creature_role(t, role_type::leader) || count < 2) assert(leaders == 0); // a leader needs followers
 		}
 	}
-	free_creature_cache(ctx);
 }
 
-static void test_create_tribe_deterministic()
+static void test_create_tribe_deterministic(const creature_context_t& ctx)
 {
-	seed s = seed_random();
-	struct creature_context_t ctx(s);
-	const bool cache_ok = init_creature_cache(ctx);
-	assert(cache_ok);
-
 	const position pos{ 7, 9, 12, 3 };
 	const tribe_t a = create_tribe(ctx, pos);
 	const tribe_t b = create_tribe(ctx, pos);
@@ -107,8 +120,8 @@ static void test_create_tribe_deterministic()
 	const std::vector<creature_t> members = create_creature(ctx, a);
 	const std::vector<creature_t> members2 = create_creature(ctx, a);
 	assert(members.size() == members2.size());
-	printf("Tribe %s x%d at %d,%d,%d,%d:\n", get_creature_name(a.creature_type).c_str(),
-	       a.count, a.pos.x, a.pos.y, a.pos.z, a.pos.w);
+	printf("Tribe %s x%d at %d,%d,%d,%d (depth %d):\n", get_creature_name(a.creature_type).c_str(),
+	       a.count, a.pos.x, a.pos.y, a.pos.z, a.pos.w, ctx.depth);
 	for (size_t i = 0; i < members.size(); i++)
 	{
 		assert(members.at(i).creature_type == members2.at(i).creature_type);
@@ -117,19 +130,56 @@ static void test_create_tribe_deterministic()
 		printf("\t[%d] %s role=%s scaling=%d%%\n", (int)i, get_creature_name(members.at(i).creature_type).c_str(),
 		       role_to_string(members.at(i).role), perten_to_percent(members.at(i).scaling));
 	}
-
-	free_creature_cache(ctx);
 }
 
 int main(int argc, char** argv)
 {
+	int remaining = argc - 1; // zeroth is name of program
+
+	for (int i = 1; i < argc; i++)
+	{
+		if (match(argv[i], "-h", "--help", remaining))
+		{
+			usage();
+		}
+		else if (match(argv[i], "-d", "--depth", remaining))
+		{
+			depth = get_int(argv[i + 1], remaining);
+			i++; // skip the value
+			if (depth < 1)
+			{
+				printf("Depth must be at least 1\n\n");
+				usage();
+			}
+		}
+		else if (match(argv[i], "-s", "--seed", remaining))
+		{
+			seed_value = get_uint64(argv[i + 1], remaining);
+			has_seed = true;
+			i++; // skip the value
+		}
+		else if (remaining > 0)
+		{
+			printf("Invalid option\n\n");
+			usage();
+		}
+	}
+
 	bool r = read_creatures("data/test/monsters.csv");
 	assert(r);
 	r = read_creature_roles("data/test/monster_roles.csv");
 	assert(r);
 
 	test_read_roles();
-	test_tribe_role_assignment();
-	test_create_tribe_deterministic();
+
+	struct creature_context_t ctx(make_seed());
+	ctx.depth = depth;
+	const bool cache_ok = init_creature_cache(ctx);
+	assert(cache_ok);
+
+	test_tribe_role_assignment(ctx);
+	test_create_tribe_deterministic(ctx);
+
+	free_creature_cache(ctx);
 	return 0;
 }
