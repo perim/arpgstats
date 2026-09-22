@@ -30,4 +30,8 @@ c++ classes for managing and generating things needed for an ARPG game.
 - The code is in `mods.cpp`, interface in `mods.h`, and documentation in `doc/Modifiers.md`. Unit tests in `tests/mods_test.cpp`.
 
 ## Item generation
-- The code is in `item.cpp`, interface in `item.h`, and documentation in `doc/Items.md`. Unit tests in `item_test.cpp`.
+- The code is in `item.cpp`, interface in `item.h`, and documentation in `doc/Items.md`. Unit tests in `tests/item_test.cpp`.
+
+## Creature generation
+- The code is in `creature.cpp`, interface in `creature.h`, and documentation in `doc/Creatures.md`. Unit tests in `tests/creature_test.cpp`.
+- Creatures are also sometimes referred to as 'monsters'. But the correct term is creature.

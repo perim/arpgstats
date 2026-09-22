@@ -25,7 +25,7 @@ struct creature_type_t
 	int reload = 100;
 	int max_level = -1;
 	int min_level = -1;
-	std::string tags; // TBD list
+	std::vector<tag_t> tags; // global tags, see misc.h
 	std::vector<creature_role_t> roles; // indexed by role, default = undefined
 	uint8_t role_mask = 0; // bit set if the role is defined
 };
@@ -69,6 +69,11 @@ static int find_creature_type(const std::string& name)
 const std::string& get_creature_name(int index)
 {
 	return creatures.at(index).name;
+}
+
+const std::vector<tag_t>& get_creature_tags(int index)
+{
+	return creatures.at(index).tags;
 }
 
 struct creature_cache
@@ -138,7 +143,7 @@ bool read_creatures(const char* path)
 		if (row["Reload"].is_int()) v.reload = row["Reload"].get<int>();
 		if (row["Min level"].is_int()) v.min_level = row["Min level"].get<int>(); // abyss level
 		if (row["Max level"].is_int()) v.max_level = row["Max level"].get<int>();
-		v.tags = row["Tags"].get<>(); // TBD decompose into a list
+		v.tags = tags_from_string(row["Tags"].get<>());
 		v.roles.assign(role_count, creature_role_t{});
 		creatures.push_back(v);
 		creature_weights.push_back(v.weighting > 0 ? v.weighting : 100);

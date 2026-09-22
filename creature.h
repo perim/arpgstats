@@ -96,6 +96,9 @@ const std::string& get_creature_name(int index);
 /// Get the number of creature types.
 int get_creature_count();
 
+/// Get the global tags of a creature type (see misc.h).
+const std::vector<tag_t>& get_creature_tags(int index);
+
 /// Get a creature type index by name, or -1 if not found.
 int get_creature_index(const std::string& name);
 

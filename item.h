@@ -127,6 +127,9 @@ const std::vector<std::string>& get_item_types();
 /// Get all currency types.
 const std::vector<std::string>& get_currency_types();
 
+/// Get the global tags of a currency type (see misc.h).
+const std::vector<tag_t>& get_currency_tags(int index);
+
 /// Generate an item. You may influence what type, rarity and quantity is generated through `context`.
 /// If `keystone` is not null, then we generate a keystone item with more restrictions and
 /// influences.

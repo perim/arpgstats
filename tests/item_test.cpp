@@ -1,5 +1,6 @@
 #include "item.h"
 
+#include "misc.h"
 #include "util.h"
 
 #include <assert.h>
@@ -103,6 +104,16 @@ int main(int argc, char** argv)
 	assert(r);
 	const std::vector<std::string>& currency_types = get_currency_types();
 	assert(currency_types.size() > 0);
+
+	// Currency tags are parsed from the CSV and registered in the global tag table
+	int brimstone = -1;
+	for (int i = 0; i < (int)currency_types.size(); i++)
+	{
+		if (currency_types.at(i) == "Brimstone") brimstone = i;
+	}
+	assert(brimstone >= 0);
+	assert(get_currency_tags(brimstone).size() == 1);
+	assert(get_currency_tags(brimstone).at(0) == tag_from_string("Brimstone"));
 
 	level_loot_context_t level_modifiers;
 	level_modifiers.depth = depth;

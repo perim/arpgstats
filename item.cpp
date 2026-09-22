@@ -1,6 +1,7 @@
 #include "item.h"
 
 #include "csv.h"
+#include "misc.h"
 
 #include <algorithm>
 #include <unordered_set>
@@ -12,7 +13,7 @@ struct currency_type_t
 	int min_level = -1;
 	//int max_level = -1;
 	int max_stack = -1;
-	// TBD tags
+	std::vector<tag_t> tags; // global tags, see misc.h
 	// TBD description
 };
 
@@ -441,7 +442,7 @@ bool read_currencies(const char* path)
 		v.weighting = row["Weighting"].get<int>();
 		if (row["Min abyss level"].is_int()) v.min_level = row["Min abyss level"].get<int>();
 		if (row["Max stack size"].is_int()) v.max_stack = row["Max stack size"].get<int>();
-		// TBD Handle Tags
+		v.tags = tags_from_string(row["Tags"].get<>());
 		// TBD Handle Description
 		currencies.push_back(v);
 		currency_types.push_back(v.name);
@@ -459,4 +460,9 @@ const std::vector<std::string>& get_item_types()
 const std::vector<std::string>& get_currency_types()
 {
 	return currency_types;
+}
+
+const std::vector<tag_t>& get_currency_tags(int index)
+{
+	return currencies.at(index).tags;
 }

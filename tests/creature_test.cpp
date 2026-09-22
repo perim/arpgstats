@@ -52,6 +52,10 @@ static void test_read_roles()
 	const int bones = get_creature_index("Bones");
 	assert(bones >= 0);
 	assert(!get_creature_role(bones, role_type::leader));
+
+	// Check creature tags accessor
+	assert(get_creature_tags(firewraith).empty());
+	assert(get_creature_tags(bones).empty());
 }
 
 /// Damage is the filler role, specialist roles max one each, and a leader needs followers.
