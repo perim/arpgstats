@@ -1,6 +1,7 @@
 #pragma once
 
 #include "base.h"
+#include "misc.h"
 #include "mods.h"
 #include "external/libdicey/dice.h"
 #include "external/libdicey/perten.h"
@@ -10,6 +11,27 @@
 #include <vector>
 
 struct creature_cache;
+
+/// The stats of a creature type, as parsed from monsters.csv.
+/// Empty CSV fields fall back to the default values shown here.
+struct creature_stats_t
+{
+	int move = 100; // movement speed
+	int physical = 100; // physical damage + resist
+	damage_t element = damage_t::Physical; // element, physical if none
+	int elemental = 0; // element damage + resist
+	int dot_duration = 100; // duration of its dots, in seconds
+	int attack_speed = 100;
+	int range = 10;
+	int ammo = -1; // projectiles per attack, -1 if none
+	int health = 100;
+	int energy = 100;
+	int stamina = 100;
+	int block_speed = 100;
+	int reload = 100;
+	int min_level = -1; // abyss level
+	int max_level = -1; // abyss level, -1 if no limit
+};
 
 struct creature_context_t
 {
@@ -98,6 +120,9 @@ int get_creature_count();
 
 /// Get the global tags of a creature type (see misc.h).
 const std::vector<tag_t>& get_creature_tags(int index);
+
+/// Get the stats of a creature type, or null if the index is invalid.
+const creature_stats_t* get_creature_stats(int index);
 
 /// Get a creature type index by name, or -1 if not found.
 int get_creature_index(const std::string& name);

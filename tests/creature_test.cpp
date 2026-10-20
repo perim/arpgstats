@@ -58,6 +58,50 @@ static void test_read_roles()
 	assert(get_creature_tags(bones).empty());
 }
 
+static void test_creature_stats()
+{
+	// invalid indices return null
+	assert(!get_creature_stats(-1));
+	assert(!get_creature_stats(get_creature_count()));
+	assert(!get_creature_stats(get_creature_count() + 5));
+
+	const int rat = get_creature_index("Large Rat");
+	assert(rat >= 0);
+	const creature_stats_t* s = get_creature_stats(rat);
+	assert(s);
+	assert(s->move == 125);
+	assert(s->physical == 10);
+	assert(s->element == damage_t::Poison);
+	assert(s->elemental == 5);
+	assert(s->dot_duration == 3);
+	assert(s->range == 5);
+	assert(s->health == 25);
+	assert(s->stamina == 50);
+	assert(s->min_level == 0);
+	assert(s->max_level == 1);
+
+	// empty csv fields fall back to the defaults
+	const int demon = get_creature_index("Ice Demon");
+	assert(demon >= 0);
+	const creature_stats_t* d = get_creature_stats(demon);
+	assert(d);
+	assert(d->move == 80);
+	assert(d->physical == 100); // empty in the csv
+	assert(d->element == damage_t::Cold);
+	assert(d->elemental == 75);
+	assert(d->dot_duration == 100); // empty in the csv
+	assert(d->attack_speed == 100);
+	assert(d->range == 10);
+	assert(d->ammo == -1); // empty in the csv
+	assert(d->health == 1000);
+	assert(d->energy == 1000);
+	assert(d->stamina == 1000);
+	assert(d->block_speed == 100); // empty in the csv
+	assert(d->reload == 100); // empty in the csv
+	assert(d->min_level == 9);
+	assert(d->max_level == 9);
+}
+
 /// Damage is the filler role, specialist roles max one each, and a leader needs followers.
 static void test_tribe_role_assignment(const creature_context_t& ctx)
 {
@@ -175,6 +219,7 @@ int main(int argc, char** argv)
 	assert(r);
 
 	test_read_roles();
+	test_creature_stats();
 
 	struct creature_context_t ctx(make_seed());
 	ctx.depth = depth;

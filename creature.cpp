@@ -10,21 +10,7 @@ struct creature_type_t
 	int weighting = -1;
 	int min = -1;
 	int max = -1;
-	int move = 100;
-	int physical = 100;
-	damage_t element = damage_t::Physical;
-	int elemental = 0;
-	int dot_duration = 100;
-	int attack_speed = 100;
-	int range = 10;
-	int ammo = -1;
-	int health = 100;
-	int energy = 100;
-	int stamina = 100;
-	int block_speed = 100;
-	int reload = 100;
-	int max_level = -1;
-	int min_level = -1;
+	creature_stats_t stats;
 	std::vector<tag_t> tags; // global tags, see misc.h
 	std::vector<creature_role_t> roles; // indexed by role, default = undefined
 	uint8_t role_mask = 0; // bit set if the role is defined
@@ -76,6 +62,12 @@ const std::vector<tag_t>& get_creature_tags(int index)
 	return creatures.at(index).tags;
 }
 
+const creature_stats_t* get_creature_stats(int index)
+{
+	if (index < 0 || index >= (int)creatures.size()) return nullptr;
+	return &creatures.at(index).stats;
+}
+
 struct creature_cache
 {
 	filtered_const_roll_table* creatures = nullptr;
@@ -96,7 +88,7 @@ bool init_creature_cache(creature_context_t& ctx)
 	for (unsigned i = 0; i < creatures.size(); i++)
 	{
 		const creature_type_t& c = creatures.at(i);
-		mask[i] = ctx.depth >= c.min_level && (c.max_level < 0 || ctx.depth <= c.max_level);
+		mask[i] = ctx.depth >= c.stats.min_level && (c.stats.max_level < 0 || ctx.depth <= c.stats.max_level);
 		has_any |= mask[i];
 	}
 	assert(has_any);
@@ -127,22 +119,22 @@ bool read_creatures(const char* path)
 		if (row["Weighting"].is_int()) v.weighting = row["Weighting"].get<int>();
 		if (row["Min"].is_int()) v.min = row["Min"].get<int>(); // number of creatures spawning together
 		if (row["Max"].is_int()) v.max = row["Max"].get<int>();
-		if (row["Move"].is_int()) v.move = row["Move"].get<int>();
-		if (row["Phys"].is_int()) v.physical = row["Phys"].get<int>();
+		if (row["Move"].is_int()) v.stats.move = row["Move"].get<int>();
+		if (row["Phys"].is_int()) v.stats.physical = row["Phys"].get<int>();
 		std::string elem = row["Element"].get<>();
-		if (!elem.empty()) v.element = to_damage_type(elem);
-		if (row["Res+Dam"].is_int()) v.elemental = row["Res+Dam"].get<int>(); // damage + resist
-		if (row["DoT secs"].is_int()) v.dot_duration = row["DoT secs"].get<int>();
-		if (row["Attack speed"].is_int()) v.attack_speed = row["Attack speed"].get<int>();
-		if (row["Range"].is_int()) v.range = row["Range"].get<int>();
-		if (row["Ammo"].is_int()) v.ammo = row["Ammo"].get<int>();
-		if (row["Health"].is_int()) v.health = row["Health"].get<int>();
-		if (row["Energy"].is_int()) v.energy = row["Energy"].get<int>();
-		if (row["Stamina"].is_int()) v.stamina = row["Stamina"].get<int>();
-		if (row["Block speed"].is_int()) v.block_speed = row["Block speed"].get<int>();
-		if (row["Reload"].is_int()) v.reload = row["Reload"].get<int>();
-		if (row["Min level"].is_int()) v.min_level = row["Min level"].get<int>(); // abyss level
-		if (row["Max level"].is_int()) v.max_level = row["Max level"].get<int>();
+		if (!elem.empty()) v.stats.element = to_damage_type(elem);
+		if (row["Res+Dam"].is_int()) v.stats.elemental = row["Res+Dam"].get<int>(); // damage + resist
+		if (row["DoT secs"].is_int()) v.stats.dot_duration = row["DoT secs"].get<int>();
+		if (row["Attack speed"].is_int()) v.stats.attack_speed = row["Attack speed"].get<int>();
+		if (row["Range"].is_int()) v.stats.range = row["Range"].get<int>();
+		if (row["Ammo"].is_int()) v.stats.ammo = row["Ammo"].get<int>();
+		if (row["Health"].is_int()) v.stats.health = row["Health"].get<int>();
+		if (row["Energy"].is_int()) v.stats.energy = row["Energy"].get<int>();
+		if (row["Stamina"].is_int()) v.stats.stamina = row["Stamina"].get<int>();
+		if (row["Block speed"].is_int()) v.stats.block_speed = row["Block speed"].get<int>();
+		if (row["Reload"].is_int()) v.stats.reload = row["Reload"].get<int>();
+		if (row["Min level"].is_int()) v.stats.min_level = row["Min level"].get<int>(); // abyss level
+		if (row["Max level"].is_int()) v.stats.max_level = row["Max level"].get<int>();
 		v.tags = tags_from_string(row["Tags"].get<>());
 		v.roles.assign(role_count, creature_role_t{});
 		creatures.push_back(v);

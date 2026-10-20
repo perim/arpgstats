@@ -161,8 +161,8 @@ bool read_mods(const char* filename)
 		else data.category = mod_category::none; // League or special mods
 
 		// Requires temporary storage to set up with index
-		std::string requires = row["Requires"].get<>();
-		require_list.push_back(requires);
+		std::string reqs = row["Requires"].get<>();
+		require_list.push_back(reqs);
 
 		// Requires temporary storage to set up with index
 		std::string classification = row["Classification"].get<>();
@@ -184,7 +184,7 @@ bool read_mods(const char* filename)
 		{
 			int idx = get_mod_index_by_name(require_list.at(i));
 			if (idx == -1) { printf("Bad mod requires found: %s\n", require_list.at(i).c_str()); abort(); }
-			modlist.at(i).requires = idx;
+			modlist.at(i).require = idx;
 		}
 	}
 	return true;
