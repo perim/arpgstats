@@ -390,14 +390,17 @@ struct entity
 	// --- Damage / Power ---
 
 	// note that damage amount is modified when ticked, not when applied, giving player time to apply countermeasures or debuffs
-	void apply_damage_over_time(int current_effect_second, int damage_type, uint32_t seconds, uint32_t amount, const damage_mods& offense)
+	void apply_damage_over_time_perten(int current_effect_second, int damage_type, uint32_t seconds, perten amount, const damage_mods& offense)
 	{
-		perten modify_time = perten_apply(damage_status(damage_dot_time_modify, damage_type), perten_from_percent(offense[damage_dot_time_modify]));
-		perten exponential = perten_apply(damage_status(damage_dot_exponential, damage_type), perten_from_percent(offense[damage_dot_exponential]));
 		assert(seconds <= max_effect_secs);
-		seconds = perten_to_uint(std::min(perten_from_uint(max_effect_secs), perten_apply(perten_from_uint(seconds), modify_time)));
-		perten a = perten_apply(perten_from_percent(amount), perten_from_percent(offense[damage_dot]));
 		assert(damage_type < damage_types);
+		if (seconds == 0 || amount == perten_empty) return;
+		perten a = perten_apply(amount, perten_from_percent(offense[damage_dot]));
+		if (a == perten_empty) return;
+		perten modify_time = perten_apply(damage_status(damage_dot_time_modify, damage_type), perten_from_percent(offense[damage_dot_time_modify]));
+		seconds = perten_to_uint(std::min(perten_from_uint(max_effect_secs), perten_apply(perten_from_uint(seconds), modify_time)));
+		if (seconds == 0) return;
+		perten exponential = perten_apply(damage_status(damage_dot_exponential, damage_type), perten_from_percent(offense[damage_dot_exponential]));
 		while (seconds && a != perten_empty)
 		{
 			damage[damage_type].dot[current_effect_second] += a;
@@ -405,6 +408,12 @@ struct entity
 			seconds--;
 			current_effect_second = (current_effect_second + 1) % max_effect_secs;
 		}
+	}
+
+	void apply_damage_over_time(int current_effect_second, int damage_type, uint32_t seconds, uint32_t amount, const damage_mods& offense)
+	{
+		if (amount == 0) return;
+		apply_damage_over_time_perten(current_effect_second, damage_type, seconds, perten_from_percent(amount), offense);
 	}
 
 	void apply_recover_effect(int current_effect_second, int power_type, uint32_t seconds, uint32_t amount)
@@ -424,14 +433,24 @@ struct entity
 
 	int apply_damage_full(int current_effect_second, int damage_type, int amount, const damage_mods_full& offense, const damage_also_dealt_as& instant, const damage_also_dealt_as& dot)
 	{
-		int r = apply_damage(damage_type, amount, offense[damage_type]); // native type
-		apply_damage_over_time(current_effect_second, damage_type, damage_dealt_as_dot_seconds, perten_to_uint(perten_apply(perten_from_percent(amount), perten_from_uint(dot[damage_type]))), offense[damage_type]);
-		int type = (damage_type + 1) % damage_types;
-		while (type != damage_type)
+		if (amount <= 0) return 0;
+		const perten base = perten_from_percent(amount);
+		int r = apply_damage_perten(damage_type, base, offense[damage_type]); // native type
+		if (dot[damage_type])
 		{
-			r += apply_damage(type, perten_to_int(perten_apply(perten_from_percent(amount), perten_from_uint(instant[type]))), offense[type]);
-			apply_damage_over_time(current_effect_second, type, damage_dealt_as_dot_seconds, perten_to_uint(perten_apply(perten_from_percent(amount), perten_from_uint(dot[type]))), offense[type]);
-			type = (type + 1) % damage_types;
+			apply_damage_over_time_perten(current_effect_second, damage_type, damage_dealt_as_dot_seconds, perten_apply(base, perten_from_percent(dot[damage_type])), offense[damage_type]);
+		}
+		for (int type = 0; type < damage_types; type++)
+		{
+			if (type == damage_type) continue;
+			if (instant[type])
+			{
+				r += apply_damage_perten(type, perten_apply(base, perten_from_percent(instant[type])), offense[type]);
+			}
+			if (dot[type])
+			{
+				apply_damage_over_time_perten(current_effect_second, type, damage_dealt_as_dot_seconds, perten_apply(base, perten_from_percent(dot[type])), offense[type]);
+			}
 		}
 		return r;
 	}
@@ -447,23 +466,31 @@ struct entity
 		return true;
 	}
 
-	int apply_damage(int damage_type, int amount, const damage_mods& offense)
+	int apply_damage_perten(int damage_type, perten a, const damage_mods& offense)
 	{
-		perten a = perten_from_percent(amount);
+		if (a == perten_empty) return 0;
 		perten modify = perten_apply(damage_status(damage_instant_damage, damage_type), perten_from_percent(offense[damage_instant_damage]));
 		perten distribution_modify = perten_apply(damage_status(damage_distribution_modify, damage_type), perten_from_percent(offense[damage_distribution_modify]));
 		perten sum = perten_apply(a, modify);
 		// we're assuming power zero is most important, ie health, so going in reverse order
 		for (int power_type = (int)powers.size() - 1; power_type >= 0; power_type--)
 		{
+			perten dist = damage_distribution(damage_type, power_type);
+			if (dist == perten_empty) continue;
 			power_def& p = powers[power_type];
-			perten distribution = perten_apply(damage_distribution(damage_type, power_type), distribution_modify);
+			perten distribution = perten_apply(dist, distribution_modify);
 			perten share = perten_apply(sum, distribution);
 			a -= share;
 			share = perten_apply(share, power_status(power_instant_damage_taken, power_type)); // apply power-related damage mod
 			a += p.reduce(share); // roll leftover damage "back in" to dealt with by other powers
 		}
 		return perten_to_int(a); // if over zero, died - returns overkill damage; if less than zero, hit a damage threshold
+	}
+
+	int apply_damage(int damage_type, int amount, const damage_mods& offense)
+	{
+		if (amount <= 0) return 0;
+		return apply_damage_perten(damage_type, perten_from_percent(amount), offense);
 	}
 };
 
