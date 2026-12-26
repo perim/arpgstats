@@ -326,7 +326,7 @@ struct entity
 
 	bool update_skill_state(int i, skill_slot_def& s, status_per_skill modifier, skill_states next, perten next_value)
 	{
-		const perten step = perten_apply(perten_full, skill_status(modifier, i));
+		const perten step = skill_status(modifier, i);
 		if (s.value <= step) s.value = perten_empty;
 		else s.value -= step;
 		if (s.value == perten_empty)
@@ -366,7 +366,7 @@ struct entity
 			skill_slot_def& s = slots[i];
 			if (s.state == skill_state_ready)
 			{
-				if (s.value != perten_empty) s.value = std::max(perten_empty, s.value - perten_full);
+				if (s.value != perten_empty) s.value -= perten_full;
 				continue;
 			}
 
@@ -523,23 +523,35 @@ struct stats
 			for (unsigned i = 0; i < e.powers.size(); i++)
 			{
 				power_def& p = e.powers[i];
-				perten maximum = e.power_status(power_maximum, i);
-				perten gain = p.recovery[current_effect_second] + e.power_status(power_regeneration_rate, i);
-				p.current = std::min(maximum, p.current + perten_apply(gain, e.power_status(power_recovery_modify, i)));
-				p.recovery[current_effect_second] = perten_empty;
-				p.excess = p.excess - std::min(perten_full, perten_apply(p.excess, e.power_status(power_excess_loss_rate, i))); // excess burnoff
+				perten rec = p.recovery[current_effect_second];
+				perten gain = rec + e.power_status(power_regeneration_rate, i);
+				if (gain != perten_empty)
+				{
+					perten maximum = e.power_status(power_maximum, i);
+					p.current = std::min(maximum, p.current + perten_apply(gain, e.power_status(power_recovery_modify, i)));
+					if (rec != perten_empty) p.recovery[current_effect_second] = perten_empty;
+				}
+				if (p.excess != perten_empty)
+				{
+					p.excess = p.excess - std::min(perten_full, perten_apply(p.excess, e.power_status(power_excess_loss_rate, i))); // excess burnoff
+				}
 			}
 			// second apply damage
 			for (unsigned damage_type = 0; damage_type < e.damage.size(); damage_type++)
 			{
 				damage_def& d = e.damage[damage_type];
-				perten damage_amount = perten_apply(d.dot[current_effect_second], e.damage_status(damage_dot, damage_type)); // adjust by current damage taken mod (resistance)
+				perten dot_raw = d.dot[current_effect_second];
+				if (dot_raw == perten_empty) continue;
 				d.dot[current_effect_second] = perten_empty;
+				perten damage_amount = perten_apply(dot_raw, e.damage_status(damage_dot, damage_type)); // adjust by current damage taken mod (resistance)
+				if (damage_amount == perten_empty) continue;
 				// we're assuming power zero is the most important, so going in reverse order, taking from highest index first
 				for (int power_type = (int)e.powers.size() - 1; power_type >= 0; power_type--)
 				{
+					perten dist = e.damage_distribution(damage_type, power_type);
+					if (dist == perten_empty) continue;
 					power_def& p = e.powers[power_type];
-					perten share = perten_apply(damage_amount, e.damage_distribution(damage_type, power_type));
+					perten share = perten_apply(damage_amount, dist);
 					damage_amount -= share;
 					share = perten_apply(share, e.power_status(power_dot_taken, power_type)); // apply power-related damage taken mod
 					damage_amount += p.reduce(share); // reduce our share and roll leftover damage "back in" to dealt with by other powers
