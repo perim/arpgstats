@@ -75,6 +75,10 @@ if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
 	TARGET_LINK_LIBRARIES(stats_test arpgstats)
 	ADD_TEST(NAME stats_test COMMAND stats_test)
 
+	ADD_EXECUTABLE(perf_stats tests/perf_stats.cpp)
+	TARGET_LINK_LIBRARIES(perf_stats arpgstats)
+	ADD_TEST(NAME perf_stats COMMAND perf_stats)
+
 	ADD_EXECUTABLE(mods_test tests/mods_test.cpp)
 	TARGET_LINK_LIBRARIES(mods_test arpgstats)
 	ADD_DEPENDENCIES(mods_test data_copy)
